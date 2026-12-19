@@ -6,8 +6,6 @@
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <!-- Exit code 8 means "no tests ran". Remove this once the project has tests. -->
-    <TestingPlatformCommandLineArguments>--ignore-exit-code 8</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +18,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BingWallpaper\BingWallpaper.csproj" />
+  </ItemGroup>
+
+
+  <ItemGroup>
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

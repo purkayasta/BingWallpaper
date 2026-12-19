@@ -22,7 +22,7 @@ dotnet run --project samples/BingWallpaper.Sample.WebApi   # Swagger UI at /swag
 ```
 
 - The library targets `net10.0` and `net11.0`; everything else targets `net11.0`. Building needs the .NET 11 SDK.
-- Tests use xUnit v3 on Microsoft Testing Platform (`global.json`), so `dotnet test` takes `--solution` or `--project`. The test projects have no tests yet, and `--ignore-exit-code 8` in their project files hides that; remove it once they do.
+- Tests use xUnit v3 on Microsoft Testing Platform (`global.json`), so `dotnet test` takes `--solution` or `--project`. Unit tests use plain xUnit `Assert` (no assertion library) and a stub HTTP handler and need no network. Integration tests call live Bing. Run tests only when asked.
 - The library treats warnings as errors, generates XML docs (so public members need comments) and is marked AOT-compatible.
 
 ## Architecture
