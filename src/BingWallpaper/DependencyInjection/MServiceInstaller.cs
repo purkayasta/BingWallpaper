@@ -9,9 +9,11 @@ public static class MServiceInstaller
     public static IServiceCollection AddBingWallpaper(this IServiceCollection services)
     {
         services.AddHttpClient<BingProvider>().ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
+        services.AddHttpClient<SpotlightProvider>().ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
         services.AddHttpClient<FileDownloader>().ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
 
         services.AddTransient<IWallpaperProvider>(provider => provider.GetRequiredService<BingProvider>());
+        services.AddTransient<IWallpaperProvider>(provider => provider.GetRequiredService<SpotlightProvider>());
         services.AddTransient<IBingWallpaperService, BingWallpaperService>();
 
         return services;

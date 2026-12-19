@@ -1,6 +1,6 @@
 # BingWallpaper 2.0 implementation plan
 
-Status (2026-12-19): phases 1 and 2 are done on `features/v2`, and the test projects are set up without tests. Spotlight, the rest of phase 4 and the tests remain. Bug numbers and endpoint observations refer to [REVIEW.md](REVIEW.md).
+Status (2026-12-19): phases 1 to 3 and the tests are done on `features/v2`. The rest of phase 4 remains. Bug numbers and endpoint observations refer to [REVIEW.md](REVIEW.md).
 
 ## Goals
 

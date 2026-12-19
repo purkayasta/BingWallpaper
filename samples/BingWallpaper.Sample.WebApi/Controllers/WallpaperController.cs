@@ -8,11 +8,12 @@ public class WallpaperController(IBingWallpaperService service) : ControllerBase
 {
     [HttpGet(Name = "GetBingWallpaper")]
     public async Task<IActionResult> Get(
+        WallpaperSource source = WallpaperSource.Bing,
         int count = 8,
         WallpaperMarket market = WallpaperMarket.UnitedStates,
         CancellationToken cancellationToken = default)
     {
-        var result = await service.GetWallpapersAsync(WallpaperSource.Bing, count, market, cancellationToken);
+        var result = await service.GetWallpapersAsync(source, count, market, cancellationToken);
 
         if (result.IsSuccess)
             return Ok(result.Value);

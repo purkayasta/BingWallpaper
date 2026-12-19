@@ -2,7 +2,7 @@
 
 ## Give it a star on [github](https://github.com/purkayasta/BingWallpaper) if you like the project. 👏 🌠 🌟
 
-BingWallpaper API is for you to download bing daily wallpaper at ease.
+BingWallpaper API is for you to download Bing daily and Windows Spotlight wallpapers at ease.
 
 ## Usage
 
@@ -50,6 +50,19 @@ var download = await service.DownloadAsync(
     "wallpapers",
     new DownloadOptions { Resolution = ImageResolution.UltraHd, Orientation = ImageOrientation.Portrait });
 ```
+
+Windows Spotlight works the same way:
+
+```c#
+var batch = await service.DownloadAllAsync(WallpaperSource.Spotlight, 8, "wallpapers");
+```
+
+Spotlight differs from Bing:
+
+- Up to 16 images, chosen at random on each call, so you may get fewer than you ask for.
+- No date.
+- One size per orientation, 3840x2160 landscape and 1080x1920 portrait, so `Resolution` has no effect.
+- Some markets, such as Russia, have no images and return an error.
 
 Show the markets in a list:
 

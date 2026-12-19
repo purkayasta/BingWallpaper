@@ -7,5 +7,7 @@ public static class BingWallpaperInstaller
 
     /// <summary>Gets a ready-to-use service.</summary>
     public static IBingWallpaperService CreateService()
-        => new BingWallpaperService([new BingProvider(SharedClient)], new FileDownloader(SharedClient));
+        => new BingWallpaperService(
+            [new BingProvider(SharedClient), new SpotlightProvider(SharedClient)],
+            new FileDownloader(SharedClient));
 }

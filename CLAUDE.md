@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A .NET library, published to NuGet as `BingWallpaper`, that fetches Bing's daily wallpapers and downloads them. Version 2.0 is a breaking rewrite. `V2-PLAN.md` holds the plan (Windows Spotlight and the tests are still to do) and `REVIEW.md` the findings behind it.
+A .NET library, published to NuGet as `BingWallpaper`, that fetches Bing's daily and Windows Spotlight wallpapers and downloads them. Version 2.0 is a breaking rewrite. `V2-PLAN.md` holds the plan (the release phase is still to do) and `REVIEW.md` the findings behind it.
 
 ## Commands
 
@@ -22,7 +22,7 @@ dotnet run --project samples/BingWallpaper.Sample.WebApi   # Swagger UI at /swag
 ```
 
 - The library targets `net10.0` and `net11.0`; everything else targets `net11.0`. Building needs the .NET 11 SDK.
-- Tests use xUnit v3 on Microsoft Testing Platform (`global.json`), so `dotnet test` takes `--solution` or `--project`. Unit tests use plain xUnit `Assert` (no assertion library) and a stub HTTP handler and need no network. Integration tests call live Bing. Run tests only when asked.
+- Tests use xUnit v3 on Microsoft Testing Platform (`global.json`), so `dotnet test` takes `--solution` or `--project`. Unit tests use plain xUnit `Assert` (no assertion library) and a stub HTTP handler and need no network. Integration tests call live Bing and Spotlight. Run tests only when asked.
 - The library treats warnings as errors, generates XML docs (so public members need comments) and is marked AOT-compatible.
 
 ## Architecture
@@ -32,7 +32,7 @@ Everything is in the single namespace `BingWallpaper`; folders only organise fil
 The public surface is `IBingWallpaperService`, the two installers, the models and the enums. Behind it:
 
 - No service method throws. Each returns `Result<T>` (or `DownloadResult` per batch item) with a `WallpaperError`; cancellation is an error too. Code below the service may throw, and `Results/ResultCapture.cs` is the one place that converts.
-- `IWallpaperProvider` is one source of wallpapers (`BingProvider` for now). It returns the source-neutral `Wallpaper`, including every available size as `Images`.
+- `IWallpaperProvider` is one source of wallpapers (`BingProvider`, `SpotlightProvider`). It returns the source-neutral `Wallpaper`, including every available size as `Images`.
 - `BingWallpaperService` validates arguments, picks the provider by `WallpaperSource`, chooses a size and runs batch downloads.
 - `FileNaming` and `FileDownloader` name and write files. Callers never supply a file name, and an existing file is kept.
 
@@ -48,8 +48,18 @@ Undocumented endpoint, observed 2026-12-19:
 - Some markets (en-AU, ko-KR, ru-RU, bn-BD, ar-SA) get a rest-of-world feed that titles every image `Info`; the caption is taken from `copyright` instead.
 - Dates arrive as strings.
 
+## Spotlight API behaviour
+
+Undocumented endpoint, observed 2026-12-19:
+
+- At most 4 images per request, chosen at random. `SpotlightProvider` calls until it has enough, at most 8 times.
+- Each entry of `batchrsp.items` is JSON inside a string. Failures arrive in `batchrsp.errors` with a success status.
+- ru-RU has no content and returns an error.
+- ko-KR, bn-BD and ar-SA title every image with the product name, translated in the last two; the caption is taken from `iconHoverText` instead.
+
 ## Publishing
 
 - The package version is `PackageVersion` in `src/BingWallpaper/BingWallpaper.csproj`.
+- `.github/workflows/ci.yml` builds, unit tests and packs on every PR and on pushes to `master` and `development`. A push to `master` also publishes to NuGet through trusted publishing, then tags `PackageVersion` and creates a GitHub release; an already published or released version is skipped. The release notes are the `## <PackageVersion>` section of `CHANGELOG.md`, and the build fails without one.
 - `nuget.md` ships inside the package and `README.md` is the GitHub one. Their usage sections are duplicated, so update both.
 - Do not publish 2.0 before the tests in `V2-PLAN.md` exist.

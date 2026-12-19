@@ -8,7 +8,7 @@ public interface IBingWallpaperService
 {
     /// <summary>Gets wallpaper details, newest first.</summary>
     /// <param name="source">Where the wallpapers come from.</param>
-    /// <param name="count">How many to get. Bing keeps 15 days.</param>
+    /// <param name="count">How many to get: up to 15 from Bing and 16 from Spotlight, which may give fewer.</param>
     /// <param name="market">Country and language of the results.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     Task<Result<IReadOnlyList<Wallpaper>>> GetWallpapersAsync(

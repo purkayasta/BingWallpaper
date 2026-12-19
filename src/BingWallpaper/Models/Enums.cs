@@ -8,6 +8,12 @@ public enum WallpaperSource
 {
     /// <summary>The Bing daily image.</summary>
     [EnumVerseName("Bing Daily")] Bing,
+
+    /// <summary>
+    /// Windows Spotlight. The selection is random, the images have no date and some markets, such as Russia,
+    /// have none.
+    /// </summary>
+    [EnumVerseName("Windows Spotlight")] Spotlight,
 }
 
 /// <summary>Preferred image size. The nearest available size is used.</summary>

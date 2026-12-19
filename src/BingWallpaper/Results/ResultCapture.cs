@@ -30,7 +30,7 @@ internal static class ResultCapture
             OperationCanceledException or TimeoutException => ErrorKind.Timeout,
             HttpRequestException { StatusCode: HttpStatusCode.NotFound } => ErrorKind.NotFound,
             HttpRequestException or HttpIOException => ErrorKind.Network,
-            JsonException or NotSupportedException => ErrorKind.InvalidResponse,
+            JsonException or NotSupportedException or InvalidDataException => ErrorKind.InvalidResponse,
             IOException or UnauthorizedAccessException => ErrorKind.FileSystem,
             ArgumentException => ErrorKind.InvalidArgument,
             _ => ErrorKind.Unexpected,

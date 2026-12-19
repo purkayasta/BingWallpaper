@@ -9,6 +9,8 @@ public sealed class ArgumentTests
     [Theory]
     [InlineData(WallpaperSource.Bing, 0, WallpaperMarket.UnitedStates)]
     [InlineData(WallpaperSource.Bing, 16, WallpaperMarket.UnitedStates)]
+    [InlineData(WallpaperSource.Spotlight, 0, WallpaperMarket.UnitedStates)]
+    [InlineData(WallpaperSource.Spotlight, 17, WallpaperMarket.UnitedStates)]
     [InlineData((WallpaperSource)99, 1, WallpaperMarket.UnitedStates)]
     [InlineData(WallpaperSource.Bing, 1, (WallpaperMarket)99)]
     public async Task GetWallpapers_BadArgument_FailsWithoutARequest(WallpaperSource source, int count, WallpaperMarket market)

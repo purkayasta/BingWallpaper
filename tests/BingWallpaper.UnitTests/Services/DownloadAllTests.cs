@@ -100,7 +100,7 @@ public sealed class DownloadAllTests : IDisposable
                 return FakeBing.Page(request);
 
             await cancellation.CancelAsync();
-            token.ThrowIfCancellationRequested();
+            cancellation.Token.ThrowIfCancellationRequested();
             return FakeBing.Bytes();
         }));
 

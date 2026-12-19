@@ -5,7 +5,7 @@ internal static class TestService
     public static IBingWallpaperService Create(HttpMessageHandler handler)
     {
         var client = new HttpClient(handler);
-        return new BingWallpaperService([new BingProvider(client)], new FileDownloader(client));
+        return new BingWallpaperService([new BingProvider(client), new SpotlightProvider(client)], new FileDownloader(client));
     }
 
     public static Wallpaper Wallpaper(
