@@ -4,49 +4,80 @@
 
 BingWallpaper API is for you to download bing daily wallpaper at ease.
 
-## Invoke:
-To Use this library your friend will be this interface ```IBingWallpaperService```.
+## Usage
 
-## instantiation
-Two ways of getting the instance
-- Factory:
-```BingWallpaperService.CreateService()```
-
-OR
-- Service Collection Extension
-```services.AddBingWallpaper()```
-
-## Usage:
-
-### Console APP:
 ```c#
-var bingWallpaper = BingWallpaperInstaller.CreateService();
-var source = bingWallpaper.GetDailyWallpaperInfo(15);
+using BingWallpaper;
 
-foreach (var imageUrl in source)
+// Without a container
+IBingWallpaperService service = BingWallpaperInstaller.CreateService();
+
+// Or with Microsoft dependency injection
+services.AddBingWallpaper();
+```
+
+Nothing throws: every call returns a result holding either the value or the error.
+
+Get the details:
+
+```c#
+var result = await service.GetWallpapersAsync(WallpaperSource.Bing, 15, WallpaperMarket.Japan);
+
+if (!result.IsSuccess)
 {
-	Console.WriteLine($"Title: {imageUrl.Title}");
-	bingWallpaper.Download(imageUrl.Url!, imageUrl.Title!.Trim(), "png", "D://");
+    Console.WriteLine($"{result.Error.Kind.ToStr()}: {result.Error.Message}");
+    return;
 }
+
+var wallpapers = result.Value;
 ```
 
-### Web App / API
+Download them all, four at a time by default:
+
 ```c#
-public Controller {
-	private readonly IBingWallpaperService _service;
+var batch = await service.DownloadAllAsync(WallpaperSource.Bing, 15, "wallpapers");
 
-	Controller(IBingWallpaperService service) => _service = service;
-
-	[HttpGet()]
-	public async Task<IActionResult> GetWallpaperSource(int count){
-		var source = await bingWallpaper.GetDailyWallpaperInfoAsync(count);
-		return OK(source);
-	}
-
-}
+if (batch.IsSuccess)
+    foreach (var item in batch.Value)
+        Console.WriteLine(item.IsSuccess ? item.FilePath : item.Error.Message);
 ```
 
+Download one, choosing the size:
 
+```c#
+var download = await service.DownloadAsync(
+    wallpapers[0],
+    "wallpapers",
+    new DownloadOptions { Resolution = ImageResolution.UltraHd, Orientation = ImageOrientation.Portrait });
+```
 
+Show the markets in a list:
+
+```c#
+foreach (var market in WallpaperMarket.ToList())
+    Console.WriteLine($"{market.Name} ({market.Value.GetCode()})");
+```
+
+The pictures are copyrighted by their owners and are meant for wallpaper use only.
+
+Each image has 60 seconds to download. Change it with `ImageTimeout`; a slow image fails with `ErrorKind.Timeout` and the rest of the batch carries on:
+
+```c#
+var options = new DownloadOptions { ImageTimeout = TimeSpan.FromSeconds(20) };
+var batch = await service.DownloadAllAsync(WallpaperSource.Bing, 15, "wallpapers", options: options);
+```
+
+## Upgrading from 1.x
+
+2.0 is a breaking release and needs .NET 10 or later.
+
+| 1.x | 2.0 |
+|---|---|
+| `using BingWallpaper.Contracts;`, `.Installer;`, `.Models;` | `using BingWallpaper;` |
+| `GetDailyWallpaperInfo`, `GetDailyWallpaperInfoAsync` | `GetWallpapersAsync` |
+| `Download`, `DownloadAsync` returning `bool` | `DownloadAsync` returning `Result<string>` with the file path |
+| File name, extension and folder prefix arguments | The library names the file |
+| Locale string such as `"ja-JP"` | `WallpaperMarket.Japan` |
+| `BingImageInfo` | `Wallpaper` |
 
 Made ❤ with C#.

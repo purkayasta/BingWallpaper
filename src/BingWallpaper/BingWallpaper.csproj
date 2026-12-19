@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net6.0</TargetFramework>
+		<TargetFrameworks>net10.0;net11.0</TargetFrameworks>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 
@@ -9,7 +9,7 @@
 		<IsPackable>true</IsPackable>
 		<Title>BingWallpaper</Title>
 		<PackageId>BingWallpaper</PackageId>
-		<PackageVersion>1.2</PackageVersion>
+		<PackageVersion>2.0</PackageVersion>
 		<Authors>Pritom Purkayasta</Authors>
 		<PackageTags>bing wallpaper, daily wallpaper, bing-c#, dotnet</PackageTags>
 		<Description>a nicer version of download bing daily wallpaper.</Description>
@@ -23,7 +23,8 @@
 		</Copyright>
 		<PackageIcon>bing-wallpaper-icon.png</PackageIcon>
 		<PackageReadmeFile>nuget.md</PackageReadmeFile>
-		<RunAnalyzersDuringBuild>False</RunAnalyzersDuringBuild>
+		<IsAotCompatible>true</IsAotCompatible>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<IncludeSymbols>True</IncludeSymbols>
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 	</PropertyGroup>
@@ -48,7 +49,14 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Extensions.Http" Version="6.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" Condition="'$(TargetFramework)' == 'net10.0'" />
+		<PackageReference Include="UtilityVerse.Enum" Version="0.1.0" />
+		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" Condition="'$(TargetFramework)' == 'net11.0'" />
+	</ItemGroup>
+
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="BingWallpaper.UnitTests" />
 	</ItemGroup>
 
 </Project>

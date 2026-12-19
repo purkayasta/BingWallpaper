@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A .NET library, published to NuGet as `BingWallpaper`, that fetches Bing's daily wallpapers and downloads them. Version 2.0 is a breaking rewrite. `V2-PLAN.md` holds the plan (Windows Spotlight and the tests are still to do) and `REVIEW.md` the findings behind it.
+
+## Commands
+
+```bash
+dotnet build BingWallpaper.slnx
+dotnet test --solution BingWallpaper.slnx
+dotnet test --project tests/BingWallpaper.UnitTests
+dotnet test --project tests/BingWallpaper.UnitTests -- --filter-method "*PartOfTheName*"
+dotnet pack src/BingWallpaper -c Release          # .nupkg + .snupkg
+dotnet format BingWallpaper.slnx
+
+# Sample apps (call bing.com)
+dotnet run --project samples/BingWallpaper.Sample.Console
+dotnet run --project samples/BingWallpaper.Sample.WebApi   # Swagger UI at /swagger
+```
+
+- The library targets `net10.0` and `net11.0`; everything else targets `net11.0`. Building needs the .NET 11 SDK.
+- Tests use xUnit v3 on Microsoft Testing Platform (`global.json`), so `dotnet test` takes `--solution` or `--project`. The test projects have no tests yet, and `--ignore-exit-code 8` in their project files hides that; remove it once they do.
+- The library treats warnings as errors, generates XML docs (so public members need comments) and is marked AOT-compatible.
+
+## Architecture
+
+Everything is in the single namespace `BingWallpaper`; folders only organise files (`.editorconfig` turns off IDE0130).
+
+The public surface is `IBingWallpaperService`, the two installers, the models and the enums. Behind it:
+
+- No service method throws. Each returns `Result<T>` (or `DownloadResult` per batch item) with a `WallpaperError`; cancellation is an error too. Code below the service may throw, and `Results/ResultCapture.cs` is the one place that converts.
+- `IWallpaperProvider` is one source of wallpapers (`BingProvider` for now). It returns the source-neutral `Wallpaper`, including every available size as `Images`.
+- `BingWallpaperService` validates arguments, picks the provider by `WallpaperSource`, chooses a size and runs batch downloads.
+- `FileNaming` and `FileDownloader` name and write files. Callers never supply a file name, and an existing file is kept.
+
+A new source needs a `WallpaperSource` value, a provider, and registration in **both** `MServiceInstaller` (typed `HttpClient`) and `BingWallpaperInstaller` (shared static `HttpClient`).
+
+Enums use `UtilityVerse.Enum`: `[EnumVerseName]` is the readable text, and the generator adds `ToStr()`, `ToList()` and parsing. A new market also needs a line in each `switch` in `WallpaperMarketExtensions`.
+
+## Bing API behaviour
+
+Undocumented endpoint, observed 2026-12-19:
+
+- At most 8 images per request, and any `idx` above 7 is treated as 7. `BingProvider` asks for the second page at `idx=7` and drops the overlap, giving at most 15.
+- Some markets (en-AU, ko-KR, ru-RU, bn-BD, ar-SA) get a rest-of-world feed that titles every image `Info`; the caption is taken from `copyright` instead.
+- Dates arrive as strings.
+
+## Publishing
+
+- The package version is `PackageVersion` in `src/BingWallpaper/BingWallpaper.csproj`.
+- `nuget.md` ships inside the package and `README.md` is the GitHub one. Their usage sections are duplicated, so update both.
+- Do not publish 2.0 before the tests in `V2-PLAN.md` exist.
