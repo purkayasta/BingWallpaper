@@ -65,4 +65,4 @@ Undocumented endpoint, observed 2026-12-19:
 
 - The package version is `PackageVersion` in `src/BingWallpaper/BingWallpaper.csproj`.
 - `.github/workflows/ci.yml` builds, unit tests and packs on every PR and on pushes to `master` and `development`. A push to `master` also publishes to NuGet through trusted publishing, then tags `PackageVersion` and creates a GitHub release; an already published or released version is skipped. The release notes are the `## <PackageVersion>` section of `CHANGELOG.md`, and the build fails without one.
-- `nuget.md` ships inside the package and `README.md` is the GitHub one. Their usage sections are duplicated, so update both.
+- `nuget.md` ships inside the package and `README.md` is the GitHub one. `nuget.md` covers only install and basic usage, in plain Markdown with no HTML (nuget.org does not render it, nor Mermaid or GitHub alerts). `README.md` is the full guide, so a change to install steps or the basic calls goes in both.
