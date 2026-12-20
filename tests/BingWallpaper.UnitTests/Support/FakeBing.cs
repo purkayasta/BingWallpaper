@@ -9,7 +9,7 @@ internal static class FakeBing
 {
     private static readonly DateOnly Newest = new(2026, 12, 19);
 
-    public static readonly byte[] ImageBytes = [1, 2, 3, 4];
+    public static readonly byte[] ImageBytes = [0xFF, 0xD8, 0xFF, 0xD9];
 
     public static object Image(
         int day,

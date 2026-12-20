@@ -13,7 +13,7 @@ internal sealed class FileDownloader(HttpClient httpClient)
         // Written under a temporary name so a failed download never leaves a partial image.
         var temporary = Path.Combine(directory, $".{Guid.NewGuid():N}.tmp");
 
-        // HttpClient.Timeout stops at the response headers, so this limit also covers the body.
+        // The client has no timeout of its own, so this is the only limit, from request to saved file.
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(timeout);
 
@@ -26,6 +26,11 @@ internal sealed class FileDownloader(HttpClient httpClient)
 
             await using (var file = File.Create(temporary))
                 await CopyAsync(response.Content, file, limit.Token).ConfigureAwait(false);
+
+            var unframed = response.Version.Major == 1 && response.Content.Headers.ContentLength is null
+                && response.Headers.TransferEncodingChunked != true;
+            if (!IsJpeg(temporary, checkEnd: unframed))
+                throw new InvalidDataException($"{url} did not return a complete JPEG image.");
 
             try
             {
@@ -40,13 +45,25 @@ internal sealed class FileDownloader(HttpClient httpClient)
         }
         catch (OperationCanceledException error) when (!cancellationToken.IsCancellationRequested)
         {
-            // Either our limit or HttpClient's own timeout; the caller did not cancel.
+            // The time limit ran out; the caller did not cancel.
             throw new TimeoutException($"Downloading {url} took too long.", error);
         }
         finally
         {
             File.Delete(temporary);
         }
+    }
+
+    private static bool IsJpeg(string path, bool checkEnd)
+    {
+        using var file = File.OpenRead(path);
+        if (file.ReadByte() != 0xFF || file.ReadByte() != 0xD8)
+            return false;
+        if (!checkEnd)
+            return true;
+
+        file.Seek(-2, SeekOrigin.End);
+        return file.ReadByte() == 0xFF && file.ReadByte() == 0xD9;
     }
 
     internal static async Task CopyAsync(HttpContent content, Stream destination, CancellationToken cancellationToken)

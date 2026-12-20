@@ -52,6 +52,27 @@ public sealed class ArgumentTests
         Assert.Empty(_handler.Requests);
     }
 
+    public static TheoryData<Wallpaper> IncompleteWallpapers => new()
+    {
+        TestService.Wallpaper() with { Id = null! },
+        TestService.Wallpaper() with { Title = null! },
+        TestService.Wallpaper() with { Images = null! },
+        TestService.Wallpaper() with { Images = [null!] },
+        TestService.Wallpaper() with { Images = [TestService.Image() with { Url = null! }] },
+    };
+
+    [Theory]
+    [MemberData(nameof(IncompleteWallpapers), DisableDiscoveryEnumeration = true)]
+    public async Task Download_IncompleteWallpaper_FailsWithoutARequest(Wallpaper wallpaper)
+    {
+        var result = await TestService.Create(_handler).DownloadAsync(
+            wallpaper, "out", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.InvalidArgument, result.Error.Kind);
+        Assert.Empty(_handler.Requests);
+    }
+
     [Fact]
     public async Task Download_NoWallpaper_FailsWithoutARequest()
     {

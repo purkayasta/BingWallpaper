@@ -30,6 +30,7 @@ public interface IBingWallpaperService
     /// <summary>
     /// Gets wallpapers and downloads them in parallel. One failed image does not stop the others: each has its own outcome.
     /// The whole call fails only for bad arguments, a failed fetch or cancellation.
+    /// An exception thrown by <paramref name="progress"/> is ignored.
     /// </summary>
     Task<Result<IReadOnlyList<DownloadResult>>> DownloadAllAsync(
         WallpaperSource source,

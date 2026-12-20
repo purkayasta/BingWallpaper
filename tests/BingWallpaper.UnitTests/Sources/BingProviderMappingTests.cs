@@ -54,6 +54,7 @@ public sealed class BingProviderMappingTests
     [InlineData("Pandas, China (© Jane Doe)", "Pandas, China", "© Jane Doe")]
     [InlineData("パンダ、中国 （© Jane Doe）", "パンダ、中国", "© Jane Doe")]
     [InlineData("Pandas (bears) in snow (© Jane/Getty)", "Pandas (bears) in snow", "© Jane/Getty")]
+    [InlineData("Pandas (© Jane Doe/Agency (UK))", "Pandas", "© Jane Doe/Agency (UK)")]
     [InlineData("Pandas without a credit", "Pandas without a credit", "Pandas without a credit")]
     public async Task GetWallpapers_Copyright_SplitsCaptionAndCredit(string text, string description, string credit)
     {

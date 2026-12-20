@@ -21,6 +21,16 @@ public sealed class MServiceInstallerTests
         Assert.NotNull(provider.GetRequiredService<IBingWallpaperService>());
     }
 
+    [Fact]
+    public void AddBingWallpaper_DownloadClient_HasNoTimeoutOfItsOwn()
+    {
+        using var provider = new ServiceCollection().AddBingWallpaper().BuildServiceProvider();
+
+        var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient("BingWallpaper.FileDownloader");
+
+        Assert.Equal(Timeout.InfiniteTimeSpan, client.Timeout);
+    }
+
     private static void AddAppClients(IServiceCollection services)
     {
         services.AddHttpClient<BingProvider>();

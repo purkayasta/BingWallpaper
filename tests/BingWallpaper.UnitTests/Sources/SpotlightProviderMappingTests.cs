@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BingWallpaper.UnitTests.Support;
 
 namespace BingWallpaper.UnitTests.Sources;
@@ -113,6 +114,20 @@ public sealed class SpotlightProviderMappingTests
         Assert.True(result.IsSuccess, result.Error?.Message);
         Assert.Equal($"entity1_en-US_Title-1_{size}.jpg", Path.GetFileName(Assert.Single(result.Value).FilePath));
         Assert.Contains(handler.Requests, url => url.AbsolutePath == $"/1_{size}.jpg");
+    }
+
+    [Fact]
+    public async Task GetWallpapers_OneUnreadableItem_KeepsTheOthers()
+    {
+        var first = JsonSerializer.Serialize(new { ad = FakeSpotlight.Ad(1) });
+        var second = JsonSerializer.Serialize(new { ad = FakeSpotlight.Ad(2) });
+        var handler = new StubHttpMessageHandler(_ => FakeSpotlight.Items("not json", first, "{", second));
+
+        var result = await TestService.Create(handler).GetWallpapersAsync(
+            WallpaperSource.Spotlight, 2, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.Equal(["entity1", "entity2"], result.Value.Select(item => item.Id));
     }
 
     private static async Task<Wallpaper> GetOne(object ad)

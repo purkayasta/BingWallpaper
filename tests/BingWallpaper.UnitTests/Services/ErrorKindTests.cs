@@ -20,6 +20,23 @@ public sealed class ErrorKindTests
         Assert.IsType<HttpRequestException>(result.Error.Exception);
     }
 
+    [Theory]
+    [InlineData(WallpaperSource.Bing)]
+    [InlineData(WallpaperSource.Spotlight)]
+    public async Task GetWallpapers_ConnectionFailsMidway_ReturnsNetwork(WallpaperSource source)
+    {
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage
+        {
+            Content = new StreamContent(new ScriptedStream(_ => throw new IOException("connection reset"))),
+        });
+
+        var result = await TestService.Create(handler).GetWallpapersAsync(
+            source, 1, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.Network, result.Error.Kind);
+    }
+
     [Fact]
     public async Task GetWallpapers_UnreadableBody_ReturnsInvalidResponse()
     {

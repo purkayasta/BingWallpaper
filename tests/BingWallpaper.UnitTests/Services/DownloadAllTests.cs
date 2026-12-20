@@ -78,6 +78,25 @@ public sealed class DownloadAllTests : IDisposable
     }
 
     [Fact]
+    public async Task DownloadAll_ProgressThrows_StillReturnsEveryResult()
+    {
+        var service = TestService.Create(new StubHttpMessageHandler(FakeBing.PagesAndImages));
+
+        var result = await service.DownloadAllAsync(
+            WallpaperSource.Bing, 3, _directory.Path, progress: new ThrowingProgress(),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.Equal(3, result.Value.Count(item => item.IsSuccess));
+        Assert.Equal(3, _directory.Files.Length);
+    }
+
+    private sealed class ThrowingProgress : IProgress<DownloadResult>
+    {
+        public void Report(DownloadResult value) => throw new IOException("log file is locked");
+    }
+
+    [Fact]
     public async Task DownloadAll_ListCannotBeFetched_FailsAsAWhole()
     {
         var service = TestService.Create(

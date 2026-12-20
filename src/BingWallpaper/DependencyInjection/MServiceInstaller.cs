@@ -10,7 +10,9 @@ public static class MServiceInstaller
     {
         services.AddHttpClient<BingProvider>("BingWallpaper.BingProvider").ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
         services.AddHttpClient<SpotlightProvider>("BingWallpaper.SpotlightProvider").ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
-        services.AddHttpClient<FileDownloader>("BingWallpaper.FileDownloader").ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
+        services.AddHttpClient<FileDownloader>("BingWallpaper.FileDownloader")
+            .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
 
         services.AddTransient<IWallpaperProvider>(provider => provider.GetRequiredService<BingProvider>());
         services.AddTransient<IWallpaperProvider>(provider => provider.GetRequiredService<SpotlightProvider>());

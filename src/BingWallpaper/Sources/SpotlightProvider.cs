@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace BingWallpaper;
@@ -29,13 +28,14 @@ internal sealed class SpotlightProvider(HttpClient httpClient) : IWallpaperProvi
             $"{Endpoint}&bcnt={PageSize}&country={market.GetCountryCode()}&locale={market.GetCode()}&fmt=json");
         var wallpapers = new List<Wallpaper>(count);
         var seen = new HashSet<string>();
+        JsonException? unreadable = null;
 
         try
         {
             for (var call = 0; call < MaxCalls && wallpapers.Count < count; call++)
             {
                 var response = await httpClient
-                    .GetFromJsonAsync(url, SpotlightJsonContext.Default.SpotlightResponse, cancellationToken)
+                    .ReadJsonAsync(url, SpotlightJsonContext.Default.SpotlightResponse, cancellationToken)
                     .ConfigureAwait(false);
                 var batch = response?.Batch;
 
@@ -50,15 +50,25 @@ internal sealed class SpotlightProvider(HttpClient httpClient) : IWallpaperProvi
 
                 foreach (var entry in batch?.Items ?? [])
                 {
-                    if (Map(entry, market) is { } wallpaper && wallpapers.Count < count && seen.Add(wallpaper.Id))
-                        wallpapers.Add(wallpaper);
+                    try
+                    {
+                        if (Map(entry, market) is { } wallpaper && wallpapers.Count < count && seen.Add(wallpaper.Id))
+                            wallpapers.Add(wallpaper);
+                    }
+                    catch (JsonException error)
+                    {
+                        unreadable = error;
+                    }
                 }
             }
         }
         catch (Exception error) when (wallpapers.Count > 0 && !cancellationToken.IsCancellationRequested
-            && error is HttpRequestException or IOException or JsonException or OperationCanceledException)
+            && error is HttpRequestException or JsonException or OperationCanceledException)
         {
         }
+
+        if (wallpapers.Count == 0 && unreadable is not null)
+            throw new InvalidDataException("Spotlight returned only unreadable entries.", unreadable);
 
         return wallpapers;
     }

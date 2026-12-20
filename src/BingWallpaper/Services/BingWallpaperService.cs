@@ -27,12 +27,16 @@ internal sealed class BingWallpaperService(IEnumerable<IWallpaperProvider> provi
         CancellationToken cancellationToken = default)
     {
         options ??= new DownloadOptions();
-        var problem = wallpaper is null ? "A wallpaper is required." : Check(directory, options);
+        var problem = wallpaper is null ? "A wallpaper is required."
+            : wallpaper.Id is null || wallpaper.Title is null
+                || wallpaper.Images is null || wallpaper.Images.Any(i => i?.Url is null)
+                ? "The wallpaper is missing its id, title or images."
+            : Check(directory, options);
         if (problem is not null)
             return Task.FromResult(ResultCapture.Invalid<string>(problem));
 
         // The orientation must match; the resolution is the nearest one available.
-        var image = wallpaper!.Images
+        var image = wallpaper!.Images!
             .Where(i => i.Orientation == options.Orientation)
             .MinBy(i => Math.Abs(i.Resolution - options.Resolution));
 
@@ -87,13 +91,24 @@ internal sealed class BingWallpaperService(IEnumerable<IWallpaperProvider> provi
                     var wallpaper = wallpapers[index];
                     var download = await DownloadAsync(wallpaper, directory, options, token).ConfigureAwait(false);
                     results[index] = new DownloadResult(wallpaper, download.Value, download.Error);
-                    progress?.Report(results[index]);
+                    Report(progress, results[index]);
                 }).ConfigureAwait(false);
 
                 cancellationToken.ThrowIfCancellationRequested();
                 return results;
             },
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private static void Report(IProgress<DownloadResult>? progress, DownloadResult result)
+    {
+        try
+        {
+            progress?.Report(result);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     // Returns what is wrong with the arguments, or null.

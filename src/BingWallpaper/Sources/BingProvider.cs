@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net.Http.Json;
 
 namespace BingWallpaper;
 
@@ -39,7 +38,7 @@ internal sealed class BingProvider(HttpClient httpClient) : IWallpaperProvider
     private Task<BingResponse?> GetPageAsync(int index, int count, string code, CancellationToken cancellationToken)
     {
         var url = new Uri(BaseUri, $"/HPImageArchive.aspx?format=js&idx={index}&n={count}&mkt={code}");
-        return httpClient.GetFromJsonAsync(url, BingJsonContext.Default.BingResponse, cancellationToken);
+        return httpClient.ReadJsonAsync(url, BingJsonContext.Default.BingResponse, cancellationToken);
     }
 
     private static Wallpaper Map(BingImage image, WallpaperMarket market)
@@ -97,6 +96,12 @@ internal sealed class BingProvider(HttpClient httpClient) : IWallpaperProvider
 
         return open <= 0
             ? (text, text)
-            : (text[..open].Trim(), text[(open + 1)..].TrimEnd(')', '）', ' '));
+            : (text[..open].Trim(), Unbracket(text[(open + 1)..]));
+    }
+
+    private static string Unbracket(string credit)
+    {
+        var trimmed = credit.TrimEnd();
+        return trimmed.EndsWith(')') || trimmed.EndsWith('）') ? trimmed[..^1].TrimEnd() : trimmed;
     }
 }

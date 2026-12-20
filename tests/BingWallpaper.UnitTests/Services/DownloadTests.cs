@@ -39,6 +39,39 @@ public sealed class DownloadTests : IDisposable
         Assert.Single(handler.Requests);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("<html>Sign in</html>")]
+    public async Task Download_NotAnImage_ReturnsInvalidResponseAndLeavesNoFile(string body)
+    {
+        var service = TestService.Create(new StubHttpMessageHandler(_ => FakeBing.Raw(body)));
+
+        var result = await service.DownloadAsync(
+            TestService.Wallpaper(), _directory.Path, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.InvalidResponse, result.Error.Kind);
+        Assert.Empty(_directory.Files);
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, true)]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0x01, 0x02 }, false)]
+    public async Task Download_ResponseWithoutALength_SavesOnlyACompleteImage(byte[] body, bool saved)
+    {
+        var service = TestService.Create(new StubHttpMessageHandler(_ => new HttpResponseMessage
+        {
+            Content = new StreamContent(new UnframedStream(body)),
+        }));
+
+        var result = await service.DownloadAsync(
+            TestService.Wallpaper(), _directory.Path, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(saved, result.IsSuccess);
+        Assert.Equal(saved ? null : ErrorKind.InvalidResponse, result.Error?.Kind);
+        Assert.Equal(saved ? 1 : 0, _directory.Files.Length);
+    }
+
     [Fact]
     public async Task Download_ConnectionFailsMidway_LeavesNoFile()
     {
