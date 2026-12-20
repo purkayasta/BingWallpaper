@@ -11,8 +11,8 @@
 		<PackageId>BingWallpaper</PackageId>
 		<PackageVersion>2.0</PackageVersion>
 		<Authors>Pritom Purkayasta</Authors>
-		<PackageTags>bing wallpaper, daily wallpaper, bing-c#, dotnet</PackageTags>
-		<Description>a nicer version of download bing daily wallpaper.</Description>
+		<PackageTags>bing;wallpaper;bing-wallpaper;daily-wallpaper;windows-spotlight;spotlight;download;dotnet</PackageTags>
+		<Description>Get and download Bing daily and Windows Spotlight wallpapers for 16 markets, in landscape or portrait and up to 4K. Async, with parallel downloads and results instead of exceptions.</Description>
 		<RepositoryType>git</RepositoryType>
 		<RepositoryUrl>https://github.com/purkayasta/BingWallpaper</RepositoryUrl>
 		<PackageProjectUrl>https://www.nuget.org/packages/BingWallpaper/</PackageProjectUrl>
