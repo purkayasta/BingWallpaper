@@ -7,12 +7,13 @@
 - Download a whole list in parallel, with progress and a separate outcome for each image.
 - Choose HD, Full HD or Ultra HD, in landscape or portrait.
 - 16 markets to pick from, with readable and native names.
-- Cancellation, and a time limit for each image.
+- Progress reporting, cancellation, and a time limit for each image.
 
 ### Fixed
 - Wallpapers with non-Latin or repeated titles no longer overwrite each other.
 - Asking Bing for 15 wallpapers no longer returns a duplicate.
 - A failed download no longer leaves a partial file.
+- An empty response or an error page is no longer saved as an image.
 
 ### Breaking changes
 - Requires .NET 10 or later.

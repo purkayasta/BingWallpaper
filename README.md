@@ -80,6 +80,10 @@ foreach (var market in WallpaperMarket.ToList())
 
 The pictures are copyrighted by their owners and are meant for wallpaper use only.
 
+A file that is already there is kept and its path returned. A response that is not a JPEG image is not saved and fails with `ErrorKind.InvalidResponse`.
+
+Pass `progress` to `DownloadAllAsync` to hear about each image as it finishes. An exception thrown by it is ignored, so handle errors inside it.
+
 Each image has 60 seconds to download. Change it with `ImageTimeout`; a slow image fails with `ErrorKind.Timeout` and the rest of the batch carries on:
 
 ```c#
