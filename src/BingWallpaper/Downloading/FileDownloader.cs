@@ -22,13 +22,14 @@ internal sealed class FileDownloader(HttpClient httpClient)
             using var response = await httpClient
                 .GetAsync(url, HttpCompletionOption.ResponseHeadersRead, limit.Token)
                 .ConfigureAwait(false);
+
             response.EnsureSuccessStatusCode();
 
             await using (var file = File.Create(temporary))
                 await CopyAsync(response.Content, file, limit.Token).ConfigureAwait(false);
 
-            var unframed = response.Version.Major == 1 && response.Content.Headers.ContentLength is null
-                && response.Headers.TransferEncodingChunked != true;
+            var unframed = response.Version.Major == 1 && response.Content.Headers.ContentLength is null && response.Headers.TransferEncodingChunked != true;
+
             if (!IsJpeg(temporary, checkEnd: unframed))
                 throw new InvalidDataException($"{url} did not return a complete JPEG image.");
 

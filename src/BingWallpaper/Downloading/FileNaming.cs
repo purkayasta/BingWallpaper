@@ -10,8 +10,7 @@ internal static class FileNaming
     // <date or id>_<market>_<title>_<width>x<height>.jpg
     public static string Create(Wallpaper wallpaper, WallpaperImage image)
     {
-        var key = wallpaper.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-                  ?? Truncate(Sanitize(wallpaper.Id), 100);
+        var key = wallpaper.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? Truncate(Sanitize(wallpaper.Id), 100);
         var prefix = $"{key}_{wallpaper.Market.GetCode()}";
         var suffix = string.Create(CultureInfo.InvariantCulture, $"_{image.Width}x{image.Height}.jpg");
 
