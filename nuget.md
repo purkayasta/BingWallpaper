@@ -1,52 +1,56 @@
-﻿# Bing Wallpaper API
+﻿# BingWallpaper
 
-## Give it a star on [github](https://github.com/purkayasta/BingWallpaper) if you like the project. 👏 🌠 🌟
+Download Bing's picture of the day and Windows Spotlight wallpapers. Needs .NET 10 or later.
 
-BingWallpaper API is for you to download bing daily wallpaper at ease.
+## Install
 
-## Invoke:
-To Use this library your friend will be this interface ```IBingWallpaperService```.
-
-## instantiation
-Two ways of getting the instance
-- Factory:
-```BingWallpaperService.CreateService()```
-
-OR
-- Service Collection Extension
-```services.AddBingWallpaper()```
-
-## Usage:
-
-### Console APP:
-```c#
-var bingWallpaper = BingWallpaperInstaller.CreateService();
-var source = bingWallpaper.GetDailyWallpaperInfo(15);
-
-foreach (var imageUrl in source)
-{
-	Console.WriteLine($"Title: {imageUrl.Title}");
-	bingWallpaper.Download(imageUrl.Url!, imageUrl.Title!.Trim(), "png", "D://");
-}
+```bash
+dotnet add package BingWallpaper
 ```
 
-### Web App / API
+## Use
+
 ```c#
-public Controller {
-	private readonly IBingWallpaperService _service;
+using BingWallpaper;
 
-	Controller(IBingWallpaperService service) => _service = service;
+// Without a container
+IBingWallpaperService service = BingWallpaperInstaller.CreateService();
 
-	[HttpGet()]
-	public async Task<IActionResult> GetWallpaperSource(int count){
-		var source = await bingWallpaper.GetDailyWallpaperInfoAsync(count);
-		return OK(source);
-	}
-
-}
+// Or with Microsoft dependency injection, then inject IBingWallpaperService
+services.AddBingWallpaper();
 ```
 
+Download the last 15 Bing wallpapers into a folder:
 
+```c#
+var batch = await service.DownloadAllAsync(WallpaperSource.Bing, 15, "wallpapers");
 
+if (batch.IsSuccess)
+    foreach (var item in batch.Value)
+        Console.WriteLine(item.IsSuccess ? item.FilePath : item.Error.Message);
+```
 
-Made ❤ with C#.
+Get the details without downloading:
+
+```c#
+var result = await service.GetWallpapersAsync(WallpaperSource.Bing, 15, WallpaperMarket.Japan);
+
+if (result.IsSuccess)
+    foreach (var wallpaper in result.Value)
+        Console.WriteLine(wallpaper.Title);
+```
+
+Download one, choosing the size:
+
+```c#
+var download = await service.DownloadAsync(
+    result.Value[0],
+    "wallpapers",
+    new DownloadOptions { Resolution = ImageResolution.UltraHd, Orientation = ImageOrientation.Landscape });
+```
+
+Use `WallpaperSource.Spotlight` for Windows Spotlight.
+
+No call throws: check `IsSuccess`, then read `Value` or `Error`.
+
+More examples are on [GitHub](https://github.com/purkayasta/BingWallpaper).
