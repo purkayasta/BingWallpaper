@@ -8,9 +8,9 @@ public static class MServiceInstaller
     /// <summary>Registers <see cref="IBingWallpaperService"/>.</summary>
     public static IServiceCollection AddBingWallpaper(this IServiceCollection services)
     {
-        services.AddHttpClient<BingProvider>().ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
-        services.AddHttpClient<SpotlightProvider>().ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
-        services.AddHttpClient<FileDownloader>().ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
+        services.AddHttpClient<BingProvider>("BingWallpaper.BingProvider").ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
+        services.AddHttpClient<SpotlightProvider>("BingWallpaper.SpotlightProvider").ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
+        services.AddHttpClient<FileDownloader>("BingWallpaper.FileDownloader").ConfigurePrimaryHttpMessageHandler(HttpDefaults.CreateHandler);
 
         services.AddTransient<IWallpaperProvider>(provider => provider.GetRequiredService<BingProvider>());
         services.AddTransient<IWallpaperProvider>(provider => provider.GetRequiredService<SpotlightProvider>());

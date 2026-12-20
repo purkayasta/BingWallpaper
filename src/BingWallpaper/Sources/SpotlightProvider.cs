@@ -30,27 +30,34 @@ internal sealed class SpotlightProvider(HttpClient httpClient) : IWallpaperProvi
         var wallpapers = new List<Wallpaper>(count);
         var seen = new HashSet<string>();
 
-        for (var call = 0; call < MaxCalls && wallpapers.Count < count; call++)
+        try
         {
-            var response = await httpClient
-                .GetFromJsonAsync(url, SpotlightJsonContext.Default.SpotlightResponse, cancellationToken)
-                .ConfigureAwait(false);
-            var batch = response?.Batch;
-
-            // Errors arrive with a success status and no items. Keep what earlier calls returned.
-            if (batch?.Items is not { Count: > 0 } && batch?.Errors is { Count: > 0 } errors)
+            for (var call = 0; call < MaxCalls && wallpapers.Count < count; call++)
             {
-                if (wallpapers.Count > 0)
-                    break;
+                var response = await httpClient
+                    .GetFromJsonAsync(url, SpotlightJsonContext.Default.SpotlightResponse, cancellationToken)
+                    .ConfigureAwait(false);
+                var batch = response?.Batch;
 
-                throw new InvalidDataException($"Spotlight returned an error: {errors[0].Message}");
-            }
+                // Errors arrive with a success status and no items. Keep what earlier calls returned.
+                if (batch?.Items is not { Count: > 0 } && batch?.Errors is { Count: > 0 } errors)
+                {
+                    if (wallpapers.Count > 0)
+                        break;
 
-            foreach (var entry in batch?.Items ?? [])
-            {
-                if (Map(entry, market) is { } wallpaper && wallpapers.Count < count && seen.Add(wallpaper.Id))
-                    wallpapers.Add(wallpaper);
+                    throw new InvalidDataException($"Spotlight returned an error: {errors[0].Message}");
+                }
+
+                foreach (var entry in batch?.Items ?? [])
+                {
+                    if (Map(entry, market) is { } wallpaper && wallpapers.Count < count && seen.Add(wallpaper.Id))
+                        wallpapers.Add(wallpaper);
+                }
             }
+        }
+        catch (Exception error) when (wallpapers.Count > 0 && !cancellationToken.IsCancellationRequested
+            && error is HttpRequestException or IOException or JsonException or OperationCanceledException)
+        {
         }
 
         return wallpapers;

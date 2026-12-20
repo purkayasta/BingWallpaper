@@ -25,7 +25,7 @@ internal sealed class FileDownloader(HttpClient httpClient)
             response.EnsureSuccessStatusCode();
 
             await using (var file = File.Create(temporary))
-                await response.Content.CopyToAsync(file, limit.Token).ConfigureAwait(false);
+                await CopyAsync(response.Content, file, limit.Token).ConfigureAwait(false);
 
             try
             {
@@ -46,6 +46,28 @@ internal sealed class FileDownloader(HttpClient httpClient)
         finally
         {
             File.Delete(temporary);
+        }
+    }
+
+    internal static async Task CopyAsync(HttpContent content, Stream destination, CancellationToken cancellationToken)
+    {
+        await using var source = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        var buffer = new byte[81920];
+        int read;
+
+        while ((read = await ReadAsync(source, buffer, cancellationToken).ConfigureAwait(false)) > 0)
+            await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<int> ReadAsync(Stream source, Memory<byte> buffer, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IOException error)
+        {
+            throw new HttpRequestException("The connection failed while reading the image.", error);
         }
     }
 }

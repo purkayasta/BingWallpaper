@@ -66,6 +66,47 @@ public sealed class SpotlightProviderErrorTests
         Assert.Equal(ErrorKind.Network, result.Error.Kind);
     }
 
+    [Theory]
+    [InlineData("status")]
+    [InlineData("timeout")]
+    [InlineData("unreadable")]
+    public async Task GetWallpapers_LaterCallFails_KeepsWhatItHas(string failure)
+    {
+        var handler = new StubHttpMessageHandler(FakeSpotlight.Sequence(
+            () => FakeSpotlight.Page(0),
+            () => failure switch
+            {
+                "status" => new HttpResponseMessage(HttpStatusCode.InternalServerError),
+                "timeout" => throw new TaskCanceledException(),
+                _ => FakeBing.Raw("<html></html>"),
+            }));
+
+        var result = await Get(handler, 8);
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.Equal(["entity0", "entity1", "entity2", "entity3"], result.Value.Select(item => item.Id));
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetWallpapers_CallerCancelsOnALaterCall_ReturnsCancelled()
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var handler = new StubHttpMessageHandler(FakeSpotlight.Sequence(
+            () => FakeSpotlight.Page(0),
+            () =>
+            {
+                cancellation.Cancel();
+                throw new OperationCanceledException(cancellation.Token);
+            }));
+
+        var result = await TestService.Create(handler).GetWallpapersAsync(
+            WallpaperSource.Spotlight, 8, cancellationToken: cancellation.Token);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.Cancelled, result.Error.Kind);
+    }
+
     private static Task<Result<IReadOnlyList<Wallpaper>>> Get(StubHttpMessageHandler handler, int count)
         => TestService.Create(handler).GetWallpapersAsync(
             WallpaperSource.Spotlight, count, cancellationToken: TestContext.Current.CancellationToken);
