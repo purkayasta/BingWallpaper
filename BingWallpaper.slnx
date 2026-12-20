@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/__solution-items__/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="global.json" />
+    <File Path="LICENSE.txt" />
+    <File Path="nuget.md" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/BingWallpaper.Sample.Console/BingWallpaper.Sample.Console.csproj" />
+    <Project Path="samples/BingWallpaper.Sample.WebApi/BingWallpaper.Sample.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/BingWallpaper/BingWallpaper.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BingWallpaper.IntegrationTests/BingWallpaper.IntegrationTests.csproj" />
+    <Project Path="tests/BingWallpaper.UnitTests/BingWallpaper.UnitTests.csproj" />
+  </Folder>
+</Solution>

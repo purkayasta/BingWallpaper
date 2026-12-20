@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [master, development]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      # Checked before anything is published, because the release notes come from this section.
+      - name: Release notes
+        run: |
+          version=$(dotnet msbuild src/BingWallpaper/BingWallpaper.csproj -getProperty:PackageVersion)
+          awk -v heading="## $version" '{ sub(/\r$/, "") } /^## / { found = $0 == heading; next } found' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no notes under '## $version'."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+
+      - name: Build
+        run: dotnet build BingWallpaper.slnx -c Release -p:ContinuousIntegrationBuild=true
+
+      # Integration tests are left out: they call live, undocumented endpoints.
+      - name: Unit tests
+        run: dotnet test --project tests/BingWallpaper.UnitTests -c Release --no-build
+
+      - name: Pack
+        run: dotnet pack src/BingWallpaper -c Release --no-build -o artifacts
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts/*nupkg
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts
+
+      - name: NuGet login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # A version that is already on nuget.org is skipped, so only a new PackageVersion releases.
+      - name: Push to nuget.org
+        run: >
+          dotnet nuget push "artifacts/*.nupkg"
+          --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+
+      # Creates the tag too. Nothing happens when this version is already released.
+      - name: Tag and GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(dotnet msbuild src/BingWallpaper/BingWallpaper.csproj -getProperty:PackageVersion)
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "Release $version already exists."
+          else
+            gh release create "$version" artifacts/* --target "$GITHUB_SHA" --title "$version" --notes-file release-notes.md
+          fi
